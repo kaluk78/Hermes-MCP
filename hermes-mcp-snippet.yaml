@@ -1,0 +1,31 @@
+# Add under mcp_servers in ~/.hermes/config.yaml
+# Adjust paths for WSL (/mnt/e/...) or copy project into the Linux home.
+
+mcp_servers:
+  hermes-hrms:
+    # Windows venv (Hermes in WSL can still spawn this stdio process)
+    command: "/mnt/e/Arcbizz/Hermes-Agent/mcp-hrms/.venv/Scripts/python.exe"
+    args:
+      - "-m"
+      - "hermes_hrms_mcp"
+    cwd: "/mnt/e/Arcbizz/Hermes-Agent/mcp-hrms"
+    env:
+      HRMS_BASE_URL: "http://localhost:5000"
+      HRMS_ACCESS_TOKEN: "${HRMS_ACCESS_TOKEN}"
+      GOOGLE_SHEETS_SPREADSHEET_ID: "1Bm9-vRVnc8anVUS-xgg4SRP5KHb2PDTnDIMr7P6Ql7M"
+      GOOGLE_SHEETS_WORKSHEET_NAME: "Main"
+      GOOGLE_SERVICE_ACCOUNT_FILE: "${GOOGLE_SERVICE_ACCOUNT_FILE}"
+      HRMS_ONLY_APPROVED: "true"
+    timeout: 180
+    tools:
+      include:
+        - calculate_working_days
+        - list_salary_sheet_employees
+        - resolve_hrms_employee
+        - get_employee_salary_inputs
+        - get_month_salary_inputs
+        - fill_salary_sheet
+
+# Also put secrets in ~/.hermes/.env:
+# HRMS_ACCESS_TOKEN=...
+# GOOGLE_SERVICE_ACCOUNT_FILE=/path/to/sa.json
