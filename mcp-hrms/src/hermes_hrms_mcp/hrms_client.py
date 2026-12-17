@@ -88,11 +88,21 @@ class HrmsClient:
         return f"{first} {last}".strip()
 
     @staticmethod
+    def _normalize_emp_id(value: str | int | None) -> str:
+        """Pad numeric Emp ID to 3 digits so sheet `7` matches HRMS `007`."""
+        raw = str(value or "").strip()
+        if not raw:
+            return ""
+        if raw.isdigit():
+            return raw.zfill(3)
+        return raw
+
+    @staticmethod
     def _logical_id(emp: dict[str, Any]) -> str:
         raw = emp.get("employeeIdLogical")
         if raw is None or raw == "":
             return ""
-        return str(raw).strip()
+        return HrmsClient._normalize_emp_id(raw)
 
     @staticmethod
     def _user_id(emp: dict[str, Any]) -> str:
@@ -109,7 +119,7 @@ class HrmsClient:
         emp_logical_id: str,
         name: str | None = None,
     ) -> dict[str, Any]:
-        target_id = str(emp_logical_id).strip()
+        target_id = self._normalize_emp_id(emp_logical_id)
         target_name = (name or "").strip().lower()
         matches = []
         for emp in self.list_employees():
