@@ -1,4 +1,4 @@
-"""Google Sheet helpers for salary Main tab (C1, D, E, Q only)."""
+"""Google Sheet helpers for salary Main tab (C1, E, F, R only)."""
 
 from __future__ import annotations
 
@@ -15,9 +15,9 @@ DATA_START_ROW = 6
 
 COL_EMP_ID = 1  # A
 COL_NAME = 2  # B
-COL_LEAVE_DAYS = 4  # D
-COL_LEAVE_HOURS = 5  # E
-COL_OT_HOURS = 17  # Q
+COL_LEAVE_DAYS = 5  # E
+COL_LEAVE_HOURS = 6  # F
+COL_OT_HOURS = 18  # R
 CELL_WORKING_DAYS = "C1"
 
 
@@ -137,7 +137,7 @@ def fill_salary_inputs(
     working_days_c1: float,
     employee_inputs: list[dict[str, Any]],
 ) -> dict[str, Any]:
-    """Clear+write C1 and per-employee D/E/Q. Leaves other columns untouched.
+    """Clear+write C1 and per-employee E/F/R. Leaves other columns untouched.
 
     employee_inputs items need: emp_logical_id, name, leave_days, leave_hours, ot_hours
     Optional sheet_row if already known.
@@ -190,7 +190,7 @@ def fill_salary_inputs(
         leave_hours = item.get("leave_hours", 0) or 0
         ot_hours = item.get("ot_hours", 0) or 0
 
-        # Clear + fill only D, E, Q
+        # Clear + fill only E, F, R
         ws.update_cell(r, COL_LEAVE_DAYS, leave_days)
         ws.update_cell(r, COL_LEAVE_HOURS, leave_hours)
         ws.update_cell(r, COL_OT_HOURS, ot_hours)
