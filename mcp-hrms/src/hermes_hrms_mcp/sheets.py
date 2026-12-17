@@ -21,6 +21,16 @@ COL_OT_HOURS = 17  # Q
 CELL_WORKING_DAYS = "C1"
 
 
+def _normalize_emp_id(value: str | int | None) -> str:
+    """Pad numeric Emp ID to 3 digits so sheet `7` matches HRMS `007`."""
+    raw = str(value or "").strip()
+    if not raw:
+        return ""
+    if raw.isdigit():
+        return raw.zfill(3)
+    return raw
+
+
 class SheetsError(RuntimeError):
     pass
 
@@ -43,7 +53,9 @@ def _employees_from_rows(rows: list[list[Any]]) -> list[dict[str, Any]]:
         row = rows[idx]
         if len(row) < 2:
             continue
-        emp_id = str(row[COL_EMP_ID - 1] if len(row) >= COL_EMP_ID else "").strip()
+        emp_id = _normalize_emp_id(
+            row[COL_EMP_ID - 1] if len(row) >= COL_EMP_ID else ""
+        )
         name = str(row[COL_NAME - 1] if len(row) >= COL_NAME else "").strip()
         if not emp_id:
             continue
@@ -139,7 +151,9 @@ def fill_salary_inputs(
         row = all_values[idx]
         if len(row) < 2:
             continue
-        emp_id = str(row[COL_EMP_ID - 1]).strip() if len(row) >= COL_EMP_ID else ""
+        emp_id = _normalize_emp_id(
+            row[COL_EMP_ID - 1] if len(row) >= COL_EMP_ID else ""
+        )
         name = str(row[COL_NAME - 1]).strip() if len(row) >= COL_NAME else ""
         if not emp_id:
             continue
@@ -154,7 +168,7 @@ def fill_salary_inputs(
     updates.append({"cell": CELL_WORKING_DAYS, "value": working_days_c1})
 
     for item in employee_inputs:
-        emp_id = str(item.get("emp_logical_id") or "").strip()
+        emp_id = _normalize_emp_id(item.get("emp_logical_id"))
         name = str(item.get("name") or "").strip()
         sheet_row = item.get("sheet_row")
         row_meta = by_id.get(emp_id)
