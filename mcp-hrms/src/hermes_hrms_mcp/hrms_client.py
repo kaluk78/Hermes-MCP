@@ -226,8 +226,12 @@ class HrmsClient:
         ot_summary = summarize_overtime(ots, only_approved=self.only_approved)
 
         hrms_leave_days = leave_summary["leave_days"]
-        # Sheet column D: first 1.0 Leave(Days) is free when total >= 1; half-days (<1) unchanged
-        leave_days_for_sheet = apply_free_full_leave_day(hrms_leave_days)
+        full_day_units = leave_summary["full_day_units"]
+        # Sheet Leave(Days): first 1.0 free only if at least one full_day exists; half-days never trigger free
+        leave_days_for_sheet = apply_free_full_leave_day(
+            hrms_leave_days,
+            full_day_units=full_day_units,
+        )
 
         return {
             "ok": True,
@@ -240,6 +244,7 @@ class HrmsClient:
             "employee_mongo_id": resolved["employee_mongo_id"],
             "user_id": user_id,
             "hrms_leave_days": hrms_leave_days,
+            "full_day_units": full_day_units,
             "leave_days": leave_days_for_sheet,
             "leave_hours": leave_summary["leave_hours"],
             "ot_hours": ot_summary["ot_hours"],

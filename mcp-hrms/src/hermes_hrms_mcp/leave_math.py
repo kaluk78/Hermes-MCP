@@ -92,6 +92,7 @@ def summarize_leaves(
     )
 
     leave_days = 0.0
+    full_day_units = 0.0
     leave_hours = 0.0
     day_items: list[dict[str, Any]] = []
     hour_items: list[dict[str, Any]] = []
@@ -116,8 +117,12 @@ def summarize_leaves(
                 }
             )
         else:
+            duration = str(leave.get("leaveTimeDuration") or "full_day").strip().lower()
             units = _day_units(leave, range_start, range_end)
             leave_days += units
+            # Half-days never count toward the free full-day allowance
+            if duration not in ("first_half", "second_half"):
+                full_day_units += units
             day_items.append(
                 {
                     "id": str(leave.get("_id") or ""),
@@ -131,24 +136,30 @@ def summarize_leaves(
 
     return {
         "leave_days": round(leave_days, 2),
+        "full_day_units": round(full_day_units, 2),
         "leave_hours": round(leave_hours, 2),
         "day_items": day_items,
         "hour_items": hour_items,
     }
 
 
-def apply_free_full_leave_day(leave_days: float) -> float:
-    """Company rule: first 1.0 full Leave(Days) is free (not deducted on sheet).
+def apply_free_full_leave_day(
+    leave_days: float,
+    *,
+    full_day_units: float = 0.0,
+) -> float:
+    """Company rule: first 1.0 *full-day* leave is free on the sheet.
 
-    - If Leave(Days) >= 1 → sheet value = leave_days - 1
-    - If Leave(Days) < 1 (0, 0.5 half-day, etc.) → unchanged
+    - Free −1 only when there is at least one full_day unit (not half-days)
+    - Half-days alone (e.g. 0.5+0.5+0.5 = 1.5) stay as-is — no free day
     - Leave Hours / OT are not affected (caller must not pass those here)
     """
     try:
         days = float(leave_days or 0)
+        full = float(full_day_units or 0)
     except (TypeError, ValueError):
         return 0.0
-    if days >= 1:
+    if full >= 1:
         return round(days - 1.0, 2)
     return round(days, 2)
 
