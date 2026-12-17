@@ -14,8 +14,9 @@ User asks to run salary for a month, fill salary sheet, or salary calculation fo
 1. Use **only** MCP tools from server `hermes-hrms` (prefixed `mcp_hermes-hrms_*` / `mcp_hermes_hrms_*`).
 2. Match employees by **Emp ID mandatory** + **Name case-insensitive**.
 3. Write **only**: Working days `C1`, Leave Days `D`, Leave Hours `E`, OT Hours `Q`.
-4. Do **not** touch Tax, Hold, Other Ded., Leave Enc., Other Ear., Notes, Basic, formulas.
-5. After success, reply in Slack that the sheet is ready for human verification (include year-month).
+4. Leave Days rule: if HRMS full-day leave total `>= 1`, sheet D = that total minus `1` (first day free); if `< 1` (e.g. `0.5` half-day), write as-is. Leave Hours / OT unchanged.
+5. Do **not** touch Tax, Hold, Other Ded., Leave Enc., Other Ear., Notes, Basic, formulas.
+6. After success, reply in Slack that the sheet is ready for human verification (include year-month).
 
 ## Steps
 

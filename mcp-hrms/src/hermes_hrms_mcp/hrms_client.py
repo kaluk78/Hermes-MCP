@@ -7,7 +7,7 @@ from typing import Any
 
 import httpx
 
-from .leave_math import summarize_leaves, summarize_overtime
+from .leave_math import apply_free_full_leave_day, summarize_leaves, summarize_overtime
 from .working_days import calculate_c1_working_days, month_date_range
 
 
@@ -215,6 +215,10 @@ class HrmsClient:
         )
         ot_summary = summarize_overtime(ots, only_approved=self.only_approved)
 
+        hrms_leave_days = leave_summary["leave_days"]
+        # Sheet column D: first 1.0 Leave(Days) is free when total >= 1; half-days (<1) unchanged
+        leave_days_for_sheet = apply_free_full_leave_day(hrms_leave_days)
+
         return {
             "ok": True,
             "year": year,
@@ -225,7 +229,8 @@ class HrmsClient:
             "name": resolved["name"],
             "employee_mongo_id": resolved["employee_mongo_id"],
             "user_id": user_id,
-            "leave_days": leave_summary["leave_days"],
+            "hrms_leave_days": hrms_leave_days,
+            "leave_days": leave_days_for_sheet,
             "leave_hours": leave_summary["leave_hours"],
             "ot_hours": ot_summary["ot_hours"],
             "leave_day_items": leave_summary["day_items"],

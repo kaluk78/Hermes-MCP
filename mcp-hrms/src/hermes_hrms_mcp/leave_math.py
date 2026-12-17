@@ -137,6 +137,22 @@ def summarize_leaves(
     }
 
 
+def apply_free_full_leave_day(leave_days: float) -> float:
+    """Company rule: first 1.0 full Leave(Days) is free (not deducted on sheet).
+
+    - If Leave(Days) >= 1 → sheet value = leave_days - 1
+    - If Leave(Days) < 1 (0, 0.5 half-day, etc.) → unchanged
+    - Leave Hours / OT are not affected (caller must not pass those here)
+    """
+    try:
+        days = float(leave_days or 0)
+    except (TypeError, ValueError):
+        return 0.0
+    if days >= 1:
+        return round(days - 1.0, 2)
+    return round(days, 2)
+
+
 def calc_overtime_hours(date_value: Any, start_time: Any, end_time: Any) -> float:
     """Match HRMS attendance analytics OT rounding."""
     date_str = None
