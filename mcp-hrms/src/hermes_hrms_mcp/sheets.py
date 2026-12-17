@@ -15,6 +15,7 @@ DATA_START_ROW = 6
 
 COL_EMP_ID = 1  # A
 COL_NAME = 2  # B
+COL_POSITION = 4  # D
 COL_LEAVE_DAYS = 5  # E
 COL_LEAVE_HOURS = 6  # F
 COL_OT_HOURS = 18  # R
@@ -57,6 +58,11 @@ def _employees_from_rows(rows: list[list[Any]]) -> list[dict[str, Any]]:
             row[COL_EMP_ID - 1] if len(row) >= COL_EMP_ID else ""
         )
         name = str(row[COL_NAME - 1] if len(row) >= COL_NAME else "").strip()
+        position = (
+            str(row[COL_POSITION - 1]).strip()
+            if len(row) >= COL_POSITION
+            else ""
+        )
         if not emp_id:
             continue
         if not re.match(r"^\d+$", emp_id) and not emp_id:
@@ -66,6 +72,7 @@ def _employees_from_rows(rows: list[list[Any]]) -> list[dict[str, Any]]:
                 "sheet_row": idx + 1,
                 "emp_logical_id": emp_id,
                 "name": name,
+                "position": position,
             }
         )
     return employees

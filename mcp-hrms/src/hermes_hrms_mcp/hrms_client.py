@@ -7,7 +7,7 @@ from typing import Any
 
 import httpx
 
-from .leave_math import apply_free_full_leave_day, summarize_leaves, summarize_overtime
+from .leave_math import apply_position_leave_sheet, summarize_leaves, summarize_overtime
 from .working_days import calculate_c1_working_days, month_date_range
 
 
@@ -188,6 +188,7 @@ class HrmsClient:
         year: int,
         month: int,
         name: str | None = None,
+        position: str | None = None,
     ) -> dict[str, Any]:
         start_date, end_date = month_date_range(year, month)
         resolved = self.find_employee(emp_logical_id=emp_logical_id, name=name)
@@ -199,6 +200,7 @@ class HrmsClient:
                 "start_date": start_date,
                 "end_date": end_date,
                 **resolved,
+                "position": position or "",
                 "leave_days": 0,
                 "leave_hours": 0,
                 "ot_hours": 0,
@@ -210,6 +212,7 @@ class HrmsClient:
                 "ok": False,
                 "error": "missing_user_id",
                 **resolved,
+                "position": position or "",
                 "leave_days": 0,
                 "leave_hours": 0,
                 "ot_hours": 0,
@@ -227,10 +230,12 @@ class HrmsClient:
 
         hrms_leave_days = leave_summary["leave_days"]
         full_day_units = leave_summary["full_day_units"]
-        # Sheet Leave(Days): first 1.0 free only if at least one full_day exists; half-days never trigger free
-        leave_days_for_sheet = apply_free_full_leave_day(
-            hrms_leave_days,
+        sheet_leave = apply_position_leave_sheet(
+            position=position,
+            leave_days=hrms_leave_days,
             full_day_units=full_day_units,
+            leave_hours=leave_summary["leave_hours"],
+            hour_items=leave_summary["hour_items"],
         )
 
         return {
@@ -241,12 +246,14 @@ class HrmsClient:
             "end_date": end_date,
             "emp_logical_id": resolved["emp_logical_id"],
             "name": resolved["name"],
+            "position": sheet_leave["position"],
             "employee_mongo_id": resolved["employee_mongo_id"],
             "user_id": user_id,
             "hrms_leave_days": hrms_leave_days,
             "full_day_units": full_day_units,
-            "leave_days": leave_days_for_sheet,
-            "leave_hours": leave_summary["leave_hours"],
+            "hrms_leave_hours": leave_summary["leave_hours"],
+            "leave_days": sheet_leave["leave_days"],
+            "leave_hours": sheet_leave["leave_hours"],
             "ot_hours": ot_summary["ot_hours"],
             "leave_day_items": leave_summary["day_items"],
             "leave_hour_items": leave_summary["hour_items"],
@@ -260,7 +267,7 @@ class HrmsClient:
         month: int,
         employees: list[dict[str, str]],
     ) -> dict[str, Any]:
-        """employees: [{emp_logical_id, name}] from the salary sheet."""
+        """employees: [{emp_logical_id, name, position}] from the salary sheet."""
         c1 = calculate_c1_working_days(year, month)
         rows = []
         mismatches = []
@@ -270,6 +277,7 @@ class HrmsClient:
                 year=year,
                 month=month,
                 name=row.get("name"),
+                position=row.get("position"),
             )
             if result.get("ok"):
                 rows.append(result)

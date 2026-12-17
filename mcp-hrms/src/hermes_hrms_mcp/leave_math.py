@@ -164,6 +164,70 @@ def apply_free_full_leave_day(
     return round(days, 2)
 
 
+def is_intern_position(position: str | None) -> bool:
+    return str(position or "").strip().lower() == "intern"
+
+
+def apply_intern_hourly_free(
+    hour_items: list[dict[str, Any]],
+    *,
+    max_free_events: int = 2,
+    max_free_hours_per_event: float = 2.0,
+) -> float:
+    """Intern Leave(Hours): up to 2 free hourly events, each only if hours <= 2.
+
+    - Event hours <= 2 and free slot left → fully free (does not charge); consumes 1 slot
+    - Event hours > 2 → fully charged; does NOT consume a free slot
+    - Event hours <= 2 but no slots left → fully charged
+    Events are processed in start_date_time order.
+    """
+    def _sort_key(item: dict[str, Any]) -> datetime:
+        return _parse_leave_dt(item.get("start_date_time")) or datetime.min
+
+    charged = 0.0
+    free_left = max_free_events
+    for item in sorted(hour_items, key=_sort_key):
+        try:
+            hours = float(item.get("hours") or 0)
+        except (TypeError, ValueError):
+            hours = 0.0
+        if hours <= 0:
+            continue
+        if hours <= max_free_hours_per_event and free_left > 0:
+            free_left -= 1
+            continue
+        charged += hours
+    return round(charged, 2)
+
+
+def apply_position_leave_sheet(
+    *,
+    position: str | None,
+    leave_days: float,
+    full_day_units: float,
+    leave_hours: float,
+    hour_items: list[dict[str, Any]],
+) -> dict[str, Any]:
+    """Sheet Leave(Days)/Leave(Hours) by Position (Employee vs Intern)."""
+    if is_intern_position(position):
+        # Intern: no free full day; hourly free rule only
+        return {
+            "position": "Intern",
+            "leave_days": round(float(leave_days or 0), 2),
+            "leave_hours": apply_intern_hourly_free(hour_items),
+        }
+
+    # Employee / default: existing full-day free rule; hours unchanged
+    return {
+        "position": str(position or "").strip() or "Employee",
+        "leave_days": apply_free_full_leave_day(
+            leave_days,
+            full_day_units=full_day_units,
+        ),
+        "leave_hours": round(float(leave_hours or 0), 2),
+    }
+
+
 def calc_overtime_hours(date_value: Any, start_time: Any, end_time: Any) -> float:
     """Match HRMS attendance analytics OT rounding."""
     date_str = None

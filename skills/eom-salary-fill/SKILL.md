@@ -14,7 +14,7 @@ User asks to run salary for a month, fill salary sheet, or salary calculation fo
 1. Use **only** MCP tools from server `hermes-hrms` (prefixed `mcp_hermes-hrms_*` / `mcp_hermes_hrms_*`).
 2. Match employees by **Emp ID mandatory** (numeric IDs padded to 3 digits, e.g. `7` ↔ `007`) + **Name case-insensitive**.
 3. Write **only**: Working days `C1`, Leave Days `D`, Leave Hours `E`, OT Hours `Q`.
-4. Leave Days rule: first `1.0` free only if at least one **full_day** leave exists that month; half-days alone (even `0.5+0.5+0.5=1.5`) are never free. Leave Hours / OT unchanged.
+4. Leave by sheet **Position** (col D): **Employee** — first `1.0` free only if a **full_day** exists (half-days never trigger free); hours as-is. **Intern** — no free full day; up to **2** free hourly leaves/month only if each event is `<= 2` hours (`>2h` fully charged and does not use a free slot). OT unchanged.
 5. Do **not** touch Tax, Hold, Other Ded., Leave Enc., Other Ear., Notes, Basic, formulas.
 6. After success, reply in Slack that the sheet is ready for human verification (include year-month).
 
