@@ -27,6 +27,9 @@ class HrmsClient:
             "/"
         )
         self.token = (token or os.getenv("HRMS_ACCESS_TOKEN") or "").strip()
+        self.integration_origin = (
+            os.getenv("HRMS_INTEGRATION_ORIGIN") or ""
+        ).strip()
         if only_approved is None:
             only_approved = os.getenv("HRMS_ONLY_APPROVED", "true").lower() not in (
                 "0",
@@ -39,10 +42,14 @@ class HrmsClient:
             raise HrmsError("HRMS_ACCESS_TOKEN is missing")
 
     def _headers(self) -> dict[str, str]:
-        return {
+        headers = {
             "Authorization": f"Bearer {self.token}",
             "Accept": "application/json",
         }
+        # Required by HRMS when INTEGRATION_CORS_ORIGINS is set
+        if self.integration_origin:
+            headers["X-Integration-Origin"] = self.integration_origin
+        return headers
 
     def _unwrap(self, payload: Any) -> Any:
         if not isinstance(payload, dict):
