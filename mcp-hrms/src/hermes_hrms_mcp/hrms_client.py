@@ -61,7 +61,9 @@ class HrmsClient:
             raise HrmsError(f"HRMS request failed: {exc}") from exc
 
         if resp.status_code == 401:
-            raise HrmsError("HRMS token unauthorized/expired — generate a fresh admin token")
+            raise HrmsError(
+                "HRMS integration token unauthorized/invalid — use permanent empty-payload JWT"
+            )
         if resp.status_code >= 400:
             raise HrmsError(f"HRMS {resp.status_code}: {resp.text[:500]}")
 
@@ -72,7 +74,8 @@ class HrmsClient:
         return self._unwrap(body)
 
     def list_employees(self) -> list[dict[str, Any]]:
-        data = self.get("/api/employee/employee")
+        # Permanent-token integration API (same shape as legacy /api/employee/employee)
+        data = self.get("/api/integration/employees")
         if isinstance(data, dict) and "employees" in data:
             employees = data["employees"]
         elif isinstance(data, list):
@@ -166,8 +169,9 @@ class HrmsClient:
         return []
 
     def get_leaves_for_user(self, user_id: str, start_date: str, end_date: str) -> list[dict[str, Any]]:
+        # Permanent-token integration API (same shape as legacy /api/leave/:userId)
         data = self.get(
-            f"/api/leave/{user_id}",
+            f"/api/integration/leave/{user_id}",
             params={"start_date": start_date, "end_date": end_date},
         )
         return self._extract_list(data)
@@ -175,8 +179,9 @@ class HrmsClient:
     def get_overtime_for_user(
         self, user_id: str, start_date: str, end_date: str
     ) -> list[dict[str, Any]]:
+        # Permanent-token integration API (same shape as legacy /api/overtime/:userId)
         data = self.get(
-            f"/api/overtime/{user_id}",
+            f"/api/integration/overtime/{user_id}",
             params={"start_date": start_date, "end_date": end_date},
         )
         return self._extract_list(data)

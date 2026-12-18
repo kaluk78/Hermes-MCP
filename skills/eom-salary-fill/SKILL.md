@@ -23,7 +23,7 @@ User asks to run salary for a month, fill salary sheet, or salary calculation fo
 1. Parse month/year from the user (or last calendar day cron → that month).
 2. Prefer one-shot: `fill_salary_sheet(year, month)` if Google service account is configured.
 3. If write is blocked (no service account), call `get_month_salary_inputs(year, month)` and report values; tell user SA setup is needed to write.
-4. On HRMS 401, ask for a fresh `HRMS_ACCESS_TOKEN` (JWT expires).
+4. On HRMS 401, check `HRMS_ACCESS_TOKEN` is the permanent integration JWT (empty payload).
 
 ## Example triggers
 
