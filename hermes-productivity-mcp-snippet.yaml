@@ -1,0 +1,21 @@
+# Add under mcp_servers in ~/.hermes/config.yaml
+# Keep existing hermes-hrms block unchanged.
+
+mcp_servers:
+  hermes-productivity:
+    command: "/mnt/e/Arcbizz/Hermes-Agent/mcp-productivity/.venv/Scripts/python.exe"
+    args:
+      - "-m"
+      - "hermes_productivity_mcp"
+    cwd: "/mnt/e/Arcbizz/Hermes-Agent/mcp-productivity"
+    env:
+      PRODUCTIVITY_SHEETS: "javascript:1D_E0e-cfDvCODHCbtGKbZv1m726gNRjf0DsOFaMv2LA,python:1hry1Tc1mMuOIiCPJbMkqaL7XJq_9uvZwhWxw3ruVxU4"
+      PRODUCTIVITY_SPREADSHEET_ID: "1D_E0e-cfDvCODHCbtGKbZv1m726gNRjf0DsOFaMv2LA"
+      GOOGLE_SERVICE_ACCOUNT_FILE: "/mnt/e/Arcbizz/Hermes-Agent/mcp-hrms/secrets/google-sa.json"
+    timeout: 180
+    tools:
+      include:
+        - list_productivity_sheets
+        - list_productivity_month_tabs
+        - preview_month_calendar
+        - create_productivity_month_sheet

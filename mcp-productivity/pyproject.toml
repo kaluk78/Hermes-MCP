@@ -1,0 +1,21 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "hermes-productivity-mcp"
+version = "0.1.0"
+description = "Dedicated Hermes MCP for productivity Google Sheet month tabs"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+  "mcp>=1.6.0,<2",
+  "gspread>=6.0.0",
+  "google-auth>=2.29.0",
+]
+
+[project.scripts]
+hermes-productivity-mcp = "hermes_productivity_mcp.server:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]

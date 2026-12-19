@@ -9,6 +9,9 @@ First deliverable: fill the company salary Google Sheet yellow inputs from local
 | `mcp-hrms/` | Dedicated MCP (HRMS + sheet C1/D/E/Q) |
 | `skills/eom-salary-fill/` | Hermes skill instructions |
 | `hermes-mcp-snippet.yaml` | Paste into `~/.hermes/config.yaml` |
+| `mcp-productivity/` | Dedicated MCP for productivity month tabs |
+| `skills/eom-month-sheet/` | Hermes skill for new month worksheets |
+| `hermes-productivity-mcp-snippet.yaml` | Paste productivity MCP into Hermes config |
 
 ## Locked rules
 
