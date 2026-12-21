@@ -12,6 +12,9 @@ First deliverable: fill the company salary Google Sheet yellow inputs from local
 | `mcp-productivity/` | Dedicated MCP for productivity month tabs |
 | `skills/eom-month-sheet/` | Hermes skill for new month worksheets |
 | `hermes-productivity-mcp-snippet.yaml` | Paste productivity MCP into Hermes config |
+| `mcp-sim/` | Dedicated MCP for company mobile device / SIM list from HRMS |
+| `skills/sim-device-list/` | Hermes skill for read-only SIM / mobile device list |
+| `hermes-sim-mcp-snippet.yaml` | Paste SIM MCP into Hermes config |
 
 ## Locked rules
 

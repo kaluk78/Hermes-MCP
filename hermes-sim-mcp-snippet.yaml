@@ -1,0 +1,17 @@
+# Add under mcp_servers in ~/.hermes/config.yaml
+# Keep existing hermes-hrms and hermes-productivity blocks unchanged.
+
+mcp_servers:
+  hermes-sim:
+    command: "/mnt/e/Arcbizz/Hermes-Agent/mcp-sim/.venv/Scripts/python.exe"
+    args:
+      - "-m"
+      - "hermes_sim_mcp"
+    cwd: "/mnt/e/Arcbizz/Hermes-Agent/mcp-sim"
+    env:
+      HRMS_BASE_URL: "http://localhost:5000"
+    timeout: 180
+    tools:
+      include:
+        - list_company_mobile_devices
+        - list_due_company_mobile_devices
