@@ -18,6 +18,9 @@ First deliverable: fill the company salary Google Sheet yellow inputs from local
 | `mcp-hr-calendar/` | Dedicated MCP for HRMS birthday and work-anniversary extracts |
 | `skills/eom-hr-calendar/` | Hermes skill for the monthly people-events digest |
 | `hermes-hr-calendar-mcp-snippet.yaml` | Paste HR calendar MCP into Hermes config |
+| `mcp-electricity/` | Dedicated MCP for DGVCL electricity balance check and UPI QR handoff |
+| `skills/eom-electricity/` | Hermes skill for electricity balance check and top-up |
+| `hermes-electricity-mcp-snippet.yaml` | Paste electricity MCP into Hermes config |
 
 ## Locked rules
 

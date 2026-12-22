@@ -1,0 +1,15 @@
+# Add under mcp_servers in ~/.hermes/config.yaml
+# Keep existing hermes-hrms, hermes-productivity, hermes-sim, and hermes-hr-calendar blocks unchanged.
+
+mcp_servers:
+  hermes-electricity:
+    command: "/mnt/e/Arcbizz/Hermes-Agent/mcp-electricity/.venv/Scripts/python.exe"
+    args:
+      - "-m"
+      - "hermes_electricity_mcp"
+    cwd: "/mnt/e/Arcbizz/Hermes-Agent/mcp-electricity"
+    timeout: 480
+    tools:
+      include:
+        - run_electricity_check
+        - wait_electricity_receipt

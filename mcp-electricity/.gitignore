@@ -1,0 +1,26 @@
+# secrets / credentials
+.env
+**/.env
+**/secrets/
+
+# runtime screenshots and receipts
+artifacts/
+.browser-profile/
+
+# python
+.venv/
+venv/
+**/__pycache__/
+**/*.py[cod]
+**/*.egg-info/
+dist/
+build/
+.pytest_cache/
+.mypy_cache/
+
+# os / ide
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.log
