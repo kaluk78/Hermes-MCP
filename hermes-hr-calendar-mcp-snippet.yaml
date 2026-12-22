@@ -1,0 +1,17 @@
+# Add under mcp_servers in ~/.hermes/config.yaml
+# Keep existing hermes-hrms, hermes-productivity, and hermes-sim blocks unchanged.
+
+mcp_servers:
+  hermes-hr-calendar:
+    command: "/mnt/e/Arcbizz/Hermes-Agent/mcp-hr-calendar/.venv/Scripts/python.exe"
+    args:
+      - "-m"
+      - "hermes_hr_calendar_mcp"
+    cwd: "/mnt/e/Arcbizz/Hermes-Agent/mcp-hr-calendar"
+    env:
+      HRMS_BASE_URL: "http://localhost:5000"
+    timeout: 180
+    tools:
+      include:
+        - list_month_people_events
+        - list_upcoming_people_events

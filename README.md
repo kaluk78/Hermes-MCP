@@ -15,6 +15,9 @@ First deliverable: fill the company salary Google Sheet yellow inputs from local
 | `mcp-sim/` | Dedicated MCP for company mobile device / SIM list from HRMS |
 | `skills/sim-device-list/` | Hermes skill for read-only SIM / mobile device list |
 | `hermes-sim-mcp-snippet.yaml` | Paste SIM MCP into Hermes config |
+| `mcp-hr-calendar/` | Dedicated MCP for HRMS birthday and work-anniversary extracts |
+| `skills/eom-hr-calendar/` | Hermes skill for the monthly people-events digest |
+| `hermes-hr-calendar-mcp-snippet.yaml` | Paste HR calendar MCP into Hermes config |
 
 ## Locked rules
 
