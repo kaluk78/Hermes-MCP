@@ -409,12 +409,11 @@ def wait_for_receipt() -> dict[str, Any]:
                 pdf_error = str(exc)
             else:
                 pdf_error = ""
-            transaction_id = ""
-            amount = ""
-            for line in body.splitlines():
-                text = line.strip()
-                if text and not transaction_id and re.fullmatch(r"[A-Z0-9]{8,}", text):
-                    transaction_id = text
+            # Read the value under each label; the consumer number also looks like an ID.
+            id_match = re.search(r"Transaction ID\s+([A-Za-z0-9]+)", body)
+            amount_match = re.search(r"Payment Amount\D*?([\d,]+(?:\.\d+)?)", body)
+            transaction_id = id_match.group(1) if id_match else ""
+            amount = amount_match.group(1) if amount_match else ""
             attachments = [session.receipt_screenshot]
             if session.receipt_pdf:
                 attachments.append(session.receipt_pdf)
@@ -422,6 +421,10 @@ def wait_for_receipt() -> dict[str, Any]:
                 "Electricity payment receipt",
                 "Status: Transaction Successful",
             ]
+            if amount:
+                digest_lines.append(f"Amount paid: {amount}")
+            if transaction_id:
+                digest_lines.append(f"Transaction ID: {transaction_id}")
             if session.receipt_pdf:
                 digest_lines.append("Receipt PDF saved.")
             elif pdf_error:
