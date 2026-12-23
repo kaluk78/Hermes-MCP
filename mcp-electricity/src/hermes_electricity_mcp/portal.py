@@ -134,6 +134,15 @@ def _read_balance(page: Page) -> dict[str, Any]:
 
 def _open_balance_page(config: ElectricityConfig) -> PortalSession:
     playwright = sync_playwright().start()
+    try:
+        return _load_balance_page(playwright, config)
+    except Exception:
+        # Stopping Playwright also closes its browser. A leftover one blocks the next check.
+        playwright.stop()
+        raise
+
+
+def _load_balance_page(playwright, config: ElectricityConfig) -> PortalSession:
     browser = playwright.chromium.launch(
         channel="chrome",
         headless=config.headless,
