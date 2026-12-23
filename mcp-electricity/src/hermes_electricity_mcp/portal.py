@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 import re
 import time
 from dataclasses import dataclass, field
@@ -34,6 +35,7 @@ class PortalSession:
     power_status: str = ""
     balance_screenshot: str = ""
     qr_screenshot: str = ""
+    qr_popup_screenshot: str = ""
     payment_methods_screenshot: str = ""
     receipt_screenshot: str = ""
     receipt_pdf: str = ""
@@ -290,8 +292,30 @@ def _prepare_qr(session: PortalSession, config: ElectricityConfig) -> None:
     except Exception:
         page.wait_for_timeout(4000)
     session.qr_screenshot = _shot(page, "upi-qr")
+    session.qr_popup_screenshot = _qr_popup_shot(page, surface)
     session.payment_started = True
     _ = amount
+
+
+def _qr_popup_shot(page: Page, surface) -> str:
+    """Screenshot the large QR popup.
+
+    BillDesk usually opens it by itself shortly after Show QR. If it does not,
+    clicking the small QR opens it. Returns "" if the popup never appears, so
+    the QR panel screenshot is still sent.
+    """
+    popup = surface.get_by_text("using any UPI app", exact=False).first
+    try:
+        try:
+            popup.wait_for(timeout=8000)
+        except Exception:
+            surface.locator("[role=button] > img[src^='data:image']").first.click(timeout=10000)
+            popup.wait_for(timeout=10000)
+        page.wait_for_timeout(1500)
+        return _shot(page, "upi-qr-popup")
+    except Exception as exc:  # noqa: BLE001
+        logging.getLogger(__name__).warning("QR popup screenshot failed: %s", exc)
+        return ""
 
 
 def _digest(config: ElectricityConfig, session: PortalSession, payment_needed: bool) -> str:
@@ -342,6 +366,8 @@ def _result(config: ElectricityConfig, session: PortalSession, needed: bool) -> 
         attachments.append(session.payment_methods_screenshot)
     if session.qr_screenshot:
         attachments.append(session.qr_screenshot)
+    if session.qr_popup_screenshot:
+        attachments.append(session.qr_popup_screenshot)
     return {
         "outstanding_amount": session.outstanding_amount,
         "extra_balance": session.extra,
@@ -353,13 +379,15 @@ def _result(config: ElectricityConfig, session: PortalSession, needed: bool) -> 
         "balance_screenshot": session.balance_screenshot,
         "payment_methods_screenshot": session.payment_methods_screenshot,
         "qr_screenshot": session.qr_screenshot,
+        "qr_popup_screenshot": session.qr_popup_screenshot,
         "attachments": attachments,
         "digest": _digest(config, session, needed),
         "note": (
             "UPI QR is ready. A person must pay. Then wait for the receipt."
             if needed
             else "Extra balance is at or above the minimum. No payment was started."
-        ),
+        )
+        + " Screenshots are attached to the reply automatically. Do not offer or ask to share them.",
     }
 
 

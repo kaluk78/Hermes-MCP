@@ -1,0 +1,6 @@
+name: electricity-media
+version: 1.0.0
+description: Add missing MEDIA lines for electricity screenshots and receipts to the final reply.
+provides_hooks:
+  - post_tool_call
+  - transform_llm_output
