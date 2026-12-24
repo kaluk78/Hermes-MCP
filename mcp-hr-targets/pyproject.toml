@@ -1,0 +1,19 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "hermes-hr-targets-mcp"
+version = "0.1.0"
+description = "Dedicated Hermes MCP for HR monthly target goals"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+  "mcp>=1.6.0,<2",
+]
+
+[project.scripts]
+hermes-hr-targets-mcp = "hermes_hr_targets_mcp.server:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
