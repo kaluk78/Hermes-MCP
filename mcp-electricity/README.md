@@ -30,5 +30,6 @@ The smoke test only reads the balance. It does not start a payment.
 
 | Tool | Purpose |
 |------|---------|
-| `run_electricity_check` | Read balance, screenshot it, and if extra balance is below the configured minimum, prepare the UPI QR |
+| `run_electricity_check` | Read the balance and screenshot it. Does not prepare a QR |
+| `recharge_electricity` | Prepare the UPI QR when recharge is asked. Default amount is used unless a custom amount is given |
 | `wait_electricity_receipt` | After the person pays, wait for the success page, screenshot it, and save a PDF |

@@ -12,7 +12,7 @@ import os
 import re
 import threading
 
-_TOOLS = ("run_electricity_check", "wait_electricity_receipt")
+_TOOLS = ("run_electricity_check", "recharge_electricity", "wait_electricity_receipt")
 _CODE = re.compile(r"```.*?```|`[^`\n]*`", re.DOTALL)
 _LOCK = threading.Lock()
 _PENDING: dict[str, tuple[str, list[str]]] = {}  # session_id -> (turn_id, paths)

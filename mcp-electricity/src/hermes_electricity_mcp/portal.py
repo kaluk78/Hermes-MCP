@@ -20,7 +20,9 @@ ARTIFACTS = ROOT / "artifacts"
 
 
 class ElectricityPortalError(RuntimeError):
-    pass
+    def __init__(self, message: str, screenshot: str = ""):
+        super().__init__(message)
+        self.screenshot = screenshot
 
 
 @dataclass
@@ -227,6 +229,15 @@ def _payment_surface(page: Page):
     return page
 
 
+def _outstanding_amount_rejected(page: Page) -> bool:
+    """True when DGVCL rejects a payment amount below the outstanding bill."""
+    try:
+        body = page.inner_text("body").lower()
+    except Exception:
+        return False
+    return "greater" in body and "outstanding amount" in body
+
+
 def _click_visible_make_payment(page: Page) -> None:
     buttons = page.locator("#btnPayment, #BtnPayBill, input[value='Make a Payment'], button:has-text('Make a Payment')")
     for index in range(buttons.count()):
@@ -248,7 +259,28 @@ def _prepare_qr(session: PortalSession, config: ElectricityConfig) -> None:
     page.locator("#txtAmount").fill(f"{config.recharge_amount:.2f}")
     _click_visible_make_payment(page)
     modal = page.locator("#myModalPayment")
-    modal.wait_for(state="visible", timeout=20000)
+    # A due bill cannot be paid below the outstanding amount. The portal then
+    # shows a banner and the payment modal never opens.
+    deadline = time.time() + 20
+    amount_too_low = False
+    while time.time() < deadline:
+        if _outstanding_amount_rejected(page):
+            amount_too_low = True
+            break
+        if modal.is_visible():
+            break
+        page.wait_for_timeout(250)
+    if amount_too_low:
+        shot = _shot(page, "amount-too-low")
+        raise ElectricityPortalError(
+            "The recharge amount "
+            f"₹{config.recharge_amount:g} is less than the outstanding amount "
+            f"₹{session.outstanding_amount:g}. The amount must be "
+            f"₹{session.outstanding_amount:g} or more. Do you want to try again?",
+            shot,
+        )
+    if not modal.is_visible():
+        modal.wait_for(state="visible", timeout=1000)
     confirm = modal.locator("button, input[type=button], input[type=submit]")
     clicked_confirm = False
     for index in range(confirm.count()):
@@ -327,49 +359,100 @@ def _qr_popup_shot(page: Page, surface) -> str:
         return ""
 
 
-def _digest(config: ElectricityConfig, session: PortalSession, payment_needed: bool) -> str:
+def _digest(
+    config: ElectricityConfig,
+    session: PortalSession,
+    payment_needed: bool,
+    *,
+    qr_started: bool,
+    amount: float,
+) -> str:
     lines = [
         "Electricity check",
+        f"Consumer number: {config.consumer_number}",
         f"Outstanding amount: {session.outstanding_amount}",
         f"Extra balance: {session.extra}",
         f"Minimum extra balance: {config.min_extra_balance:g}",
-        f"Payment required: {'yes' if payment_needed else 'no'}",
+        f"Recharge needed: {'yes' if payment_needed else 'no'}",
     ]
-    if payment_needed:
-        lines.append(f"Recharge amount: {config.recharge_amount:g}")
+    if qr_started:
+        lines.append(f"Recharge amount: {amount:g}")
         lines.append("Scan the UPI QR and pay. The QR expires in about 5 minutes.")
+    elif payment_needed:
+        lines.append("Payment is not started. Ask to recharge to get the QR.")
     else:
-        lines.append("No payment added. Balance screenshot only.")
+        lines.append("Payment is not required at this time.")
     return "\n".join(lines)
 
 
-def run_check() -> dict[str, Any]:
+def _close_page(session: PortalSession) -> None:
+    try:
+        session.browser.close()
+    finally:
+        session.playwright.stop()
+
+
+def run_check(consumer_number: str = "") -> dict[str, Any]:
+    """Read the balance only. Does not start a payment."""
+    close_session()
+    config = load_config(consumer_number=consumer_number)
+    session = _open_balance_page(config)
+    try:
+        needed = payment_required(session.extra, config.min_extra_balance)
+        return _result(config, session, needed, qr_started=False, amount=0)
+    finally:
+        _close_page(session)
+
+
+def run_recharge(
+    amount: float = 0,
+    consumer_number: str = "",
+    mobile_number: str = "",
+) -> dict[str, Any]:
+    """Prepare a UPI QR when recharge is needed, or when a custom amount is given."""
     global _SESSION
     close_session()
-    config = load_config()
+    if amount < 0:
+        raise ElectricityPortalError("Recharge amount must be greater than zero.")
+    config = load_config(consumer_number=consumer_number, mobile_number=mobile_number)
     session = _open_balance_page(config)
     needed = payment_required(session.extra, config.min_extra_balance)
+    custom = amount > 0
     try:
-        if needed:
-            _prepare_qr(session, config)
-            _SESSION = session
-        else:
-            close_values = session
-            result = _result(config, close_values, needed)
-            session.browser.close()
-            session.playwright.stop()
+        if not needed and not custom:
+            result = _result(config, session, needed, qr_started=False, amount=0)
+            _close_page(session)
             return result
-        return _result(config, session, needed)
+        pay_amount = amount if custom else config.recharge_amount
+        if pay_amount <= 0:
+            raise ElectricityPortalError("Recharge amount must be greater than zero.")
+        pay_config = ElectricityConfig(
+            portal_url=config.portal_url,
+            consumer_number=config.consumer_number,
+            mobile_number=config.mobile_number,
+            min_extra_balance=config.min_extra_balance,
+            recharge_amount=pay_amount,
+            headless=config.headless,
+            payment_wait_seconds=config.payment_wait_seconds,
+        )
+        _prepare_qr(session, pay_config)
+        _SESSION = session
+        return _result(pay_config, session, needed, qr_started=True, amount=pay_amount)
     except Exception:
-        try:
-            session.browser.close()
-        finally:
-            session.playwright.stop()
+        if _SESSION is not session:
+            _close_page(session)
         _SESSION = None
         raise
 
 
-def _result(config: ElectricityConfig, session: PortalSession, needed: bool) -> dict[str, Any]:
+def _result(
+    config: ElectricityConfig,
+    session: PortalSession,
+    needed: bool,
+    *,
+    qr_started: bool,
+    amount: float,
+) -> dict[str, Any]:
     attachments = [session.balance_screenshot]
     if session.payment_methods_screenshot:
         attachments.append(session.payment_methods_screenshot)
@@ -382,7 +465,9 @@ def _result(config: ElectricityConfig, session: PortalSession, needed: bool) -> 
         "extra_balance": session.extra,
         "minimum_extra_balance": config.min_extra_balance,
         "payment_required": needed,
-        "recharge_amount": config.recharge_amount if needed else 0,
+        "qr_started": qr_started,
+        "recharge_amount": amount if qr_started else 0,
+        "consumer_number": config.consumer_number,
         "meter_status": session.meter_status,
         "power_status": session.power_status,
         "balance_screenshot": session.balance_screenshot,
@@ -390,11 +475,11 @@ def _result(config: ElectricityConfig, session: PortalSession, needed: bool) -> 
         "qr_screenshot": session.qr_screenshot,
         "qr_popup_screenshot": session.qr_popup_screenshot,
         "attachments": attachments,
-        "digest": _digest(config, session, needed),
+        "digest": _digest(config, session, needed, qr_started=qr_started, amount=amount),
         "note": (
             "UPI QR is ready. A person must pay. Then wait for the receipt."
-            if needed
-            else "Extra balance is at or above the minimum. No payment was started."
+            if qr_started
+            else "This was a balance check only. No payment was started."
         )
         + " Screenshots are attached to the reply automatically. Do not offer or ask to share them.",
     }
@@ -403,7 +488,7 @@ def _result(config: ElectricityConfig, session: PortalSession, needed: bool) -> 
 def wait_for_receipt() -> dict[str, Any]:
     session = _SESSION
     if session is None or not session.payment_started:
-        raise ElectricityPortalError("No electricity payment is waiting. Run the balance check first.")
+        raise ElectricityPortalError("No electricity payment is waiting. Start a recharge first.")
     config = load_config()
     page = session.page
     deadline = time.time() + config.payment_wait_seconds

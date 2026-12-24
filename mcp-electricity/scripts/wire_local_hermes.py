@@ -22,6 +22,7 @@ BLOCK = """
     tools:
       include:
         - run_electricity_check
+        - recharge_electricity
         - wait_electricity_receipt
 """
 

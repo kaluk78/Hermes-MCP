@@ -12,7 +12,7 @@ from typing import Any, Callable
 
 from mcp.server.fastmcp import FastMCP
 
-from .portal import ElectricityPortalError, run_check, wait_for_receipt
+from .portal import ElectricityPortalError, run_check, run_recharge, wait_for_receipt
 
 # Playwright sync API cannot start inside FastMCP's asyncio loop.
 # One worker keeps the open browser session on the same thread for the receipt wait.
@@ -25,8 +25,8 @@ mcp = FastMCP(
     "hermes-electricity",
     instructions=(
         "Dedicated MCP for the DGVCL electricity balance check and UPI top-up handoff. "
-        "Call run_electricity_check to read the balance and screenshot it. "
-        "If extra balance is below the configured minimum, that tool also prepares the UPI QR. "
+        "Call run_electricity_check to read the balance only. It does not prepare a QR. "
+        "Call recharge_electricity only when the user asks to recharge. "
         "Then call wait_electricity_receipt after the person pays. "
         "Do not complete the UPI payment. "
         "Do not use salary, productivity, SIM, or HR calendar tools."
@@ -68,17 +68,45 @@ async def _run_on_playwright_thread(fn: Callable[[], Any]) -> Any:
 
 
 @mcp.tool()
-async def run_electricity_check() -> str:
+async def run_electricity_check(consumer_number: str = "") -> str:
     """Check the DGVCL electricity extra balance and screenshot it.
 
-    Consumer number, mobile number, minimum extra balance, and recharge amount
-    come from mcp-electricity/.env. If extra balance is below the minimum, this
-    also prepares the UPI QR and returns the QR screenshot path. It does not pay.
+    This only checks the balance. It does not prepare a UPI QR.
+    Leave consumer_number empty to use the default consumer from mcp-electricity/.env.
+    Pass consumer_number only when the user gives a different consumer number.
     """
     try:
-        result = await _run_on_playwright_thread(run_check)
+        result = await _run_on_playwright_thread(lambda: run_check(consumer_number))
         return _ok({"ok": True, **result})
     except ElectricityPortalError as exc:
+        return _err(str(exc))
+    except Exception as exc:  # noqa: BLE001
+        return _err(str(exc))
+
+
+@mcp.tool()
+async def recharge_electricity(
+    amount: float = 0,
+    consumer_number: str = "",
+    mobile_number: str = "",
+) -> str:
+    """Prepare a DGVCL UPI QR when the user asks to recharge.
+
+    Leave amount 0 to use the default recharge amount. If extra balance is at or
+    above the minimum and amount is 0, no QR is prepared.
+    A custom amount prepares a QR even when recharge is not needed.
+    Leave consumer_number and mobile_number empty to use the defaults from .env.
+    It does not pay.
+    """
+    try:
+        result = await _run_on_playwright_thread(
+            lambda: run_recharge(amount, consumer_number, mobile_number)
+        )
+        return _ok({"ok": True, **result})
+    except ElectricityPortalError as exc:
+        shot = getattr(exc, "screenshot", "")
+        if shot:
+            return _err(str(exc), screenshot=shot, attachments=[shot])
         return _err(str(exc))
     except Exception as exc:  # noqa: BLE001
         return _err(str(exc))
@@ -88,7 +116,7 @@ async def run_electricity_check() -> str:
 async def wait_electricity_receipt() -> str:
     """Wait for the DGVCL payment success page after the UPI QR was shared.
 
-    Call this only after run_electricity_check returned payment_required=true.
+    Call this only after recharge_electricity returned qr_started=true.
     Returns the receipt screenshot and PDF paths when payment succeeds.
     """
     try:

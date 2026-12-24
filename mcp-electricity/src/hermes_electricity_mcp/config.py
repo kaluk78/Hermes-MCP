@@ -24,16 +24,25 @@ def _required(name: str) -> str:
     return value
 
 
-def load_config() -> ElectricityConfig:
+def _digits(value: str, label: str) -> str:
+    text = "".join(ch for ch in value if ch.isdigit())
+    if not text:
+        raise RuntimeError(f"{label} must be a number.")
+    return text
+
+
+def load_config(consumer_number: str = "", mobile_number: str = "") -> ElectricityConfig:
+    consumer = consumer_number.strip() or _required("DGVCL_CONSUMER_NUMBER")
+    mobile = mobile_number.strip() or _required("DGVCL_MOBILE_NUMBER")
     return ElectricityConfig(
         portal_url=os.environ.get(
             "DGVCL_PORTAL_URL",
             "https://dgvclsmartmeter.dgvclinfra.in/portal/",
         ).strip(),
-        consumer_number=_required("DGVCL_CONSUMER_NUMBER"),
-        mobile_number=_required("DGVCL_MOBILE_NUMBER"),
-        min_extra_balance=float(os.environ.get("ELECTRICITY_MIN_EXTRA_BALANCE", "12000")),
-        recharge_amount=float(os.environ.get("ELECTRICITY_RECHARGE_AMOUNT", "1")),
+        consumer_number=_digits(consumer, "Consumer number"),
+        mobile_number=_digits(mobile, "Mobile number"),
+        min_extra_balance=float(os.environ.get("ELECTRICITY_MIN_EXTRA_BALANCE", "7000")),
+        recharge_amount=float(os.environ.get("ELECTRICITY_RECHARGE_AMOUNT", "10000")),
         headless=os.environ.get("ELECTRICITY_HEADLESS", "true").strip().lower()
         not in {"0", "false", "no"},
         payment_wait_seconds=int(os.environ.get("ELECTRICITY_PAYMENT_WAIT_SECONDS", "360")),
